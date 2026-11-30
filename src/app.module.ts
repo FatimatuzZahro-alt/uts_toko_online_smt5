@@ -26,7 +26,7 @@ import { AuthModule } from './auth/auth.module.js';
         DB_DATABASE: Joi.string().required(),
       }),
     }),
-    TypeOrmModule.forRootAsync({
+    TypeOrmModule.forRootAsync({ //disini TypeORM membuat satu pool koneksi ke PostgreSQL, dipakai semua query di apk ini
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => ({
         type: 'postgres',
