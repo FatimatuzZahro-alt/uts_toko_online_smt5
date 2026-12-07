@@ -1,7 +1,7 @@
-import { IsArray, IsUUID } from 'class-validator';
+import { IsUUID } from 'class-validator';
 
-export class AssignPermissionsDto {
-  @IsArray()
-  @IsUUID('all', { each: true })
-  permissionIds: string[];
+// body untuk menambah satu permission ke role
+export class AssignPermissionDto {
+  @IsUUID()
+  permissionId: string;
 }

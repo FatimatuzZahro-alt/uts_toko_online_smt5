@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { JwtService } from '@nestjs/jwt';
 import { Repository } from 'typeorm';
 import bcrypt from 'bcryptjs';
-import { User } from './entity/entity-users.js';
+import { User } from '../users/entity/user-entity.js';
 import { RegisterAuthDto } from './dto/register-auth.js';
 import { LoginAuthDto } from './dto/login-auth.js';
 
@@ -19,15 +19,17 @@ export class AuthService {
         // password tidak pernah disimpan asli, hanya hash-nya
         const hashed = await bcrypt.hash(dto.password, 10);
         const user = this.userRepository.create({
-            name: dto.name,
+            nama: dto.name,
             email: dto.email,
             password: hashed,
+            phone: dto.phone ?? '-', //boleh mengirim phone dan alamat, dan kalau tidak, otomatis '-'
+            alamat: dto.alamat ?? '-',
         });
 
         try {
             const saved = await this.userRepository.save(user);
             // password tidak ikut dikembalikan
-            return { id: saved.id, name: saved.name, email: saved.email };
+            return { id: saved.id, name: saved.nama, email: saved.email };
         } catch (error: any) {
             // 23505 = pelanggaran unique (email sudah ada)
             if (error?.code === '23505' || error?.driverError?.code === '23505') {
@@ -41,7 +43,7 @@ export class AuthService {
         // password harus diambil eksplisit karena kolomnya select: false
         const user = await this.userRepository.findOne({
             where: { email: dto.email },
-            select: { id: true, name: true, email: true, password: true },
+            select: { id: true, nama: true, email: true, password: true },
         });
 
         // pesan sengaja sama untuk email salah dan password salah,
@@ -55,7 +57,7 @@ export class AuthService {
         const payload = { sub: user.id, email: user.email };
         return {
             accessToken: await this.jwtService.signAsync(payload),
-            user: { id: user.id, name: user.name, email: user.email },
+            user: { id: user.id, name: user.nama, email: user.email },
         };
     }
 }

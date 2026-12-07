@@ -72,4 +72,60 @@ export class RolesService {
     );
     return this.findOne(id);
   }
+
+  // ADD: menambah satu permission ke role
+  async addPermission(roleId: string, permissionId: string) {
+    // pastikan role ada
+    const role = await this.roleRepository.findOneBy({ id: roleId });
+    if (!role) throw new NotFoundException('Role tidak ditemukan');
+
+    // pastikan permission ada (permission yang sudah di-soft-delete otomatis tidak ditemukan)
+    const permission = await this.permissionRepository.findOneBy({ id: permissionId });
+    if (!permission) throw new NotFoundException('Permission tidak ditemukan');
+
+    // permission nonaktif tidak boleh diberikan
+    if (!permission.isActive) {
+      throw new BadRequestException('Permission sedang tidak aktif');
+    }
+
+    // cegah duplikat: pasangan (role_id, permission_id) adalah primary key
+    const exists = await this.rolePermissionRepository.findOneBy({ roleId, permissionId });
+    if (exists) throw new ConflictException('Role sudah memiliki permission ini');
+
+    // simpan ke tabel role_permissions
+    await this.rolePermissionRepository.save(
+      this.rolePermissionRepository.create({ roleId, permissionId }),
+    );
+
+    return this.findPermissions(roleId); // kembalikan daftar terbaru
+  }
+
+  // DELETE: mencabut permission dari role
+  async removePermission(roleId: string, permissionId: string) {
+    const rolePermission = await this.rolePermissionRepository.findOneBy({
+      roleId,
+      permissionId,
+    });
+    if (!rolePermission) {
+      throw new NotFoundException('Role tidak memiliki permission ini');
+    }
+
+    // hanya menghapus baris penghubung, role dan permission-nya tetap ada
+    await this.rolePermissionRepository.remove(rolePermission);
+    return { message: 'Permission berhasil dicabut dari role' };
+  }
+
+  // READ: daftar permission milik role
+  async findPermissions(roleId: string) {
+    const role = await this.roleRepository.findOneBy({ id: roleId });
+    if (!role) throw new NotFoundException('Role tidak ditemukan');
+
+    const rolePermissions = await this.rolePermissionRepository.find({
+      where: { roleId },
+      relations: { permission: true }, // ikut ambil data permission-nya
+    });
+
+    // kirim data permission-nya saja
+    return rolePermissions.map((rp) => rp.permission);
+  }
 }
